@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Snowboard v2</title>
+<meta name="claude:search" content="Spielbares 3D-Snowboardspiel im Browser. Man fährt vom mondhellen Gipfel über breite Pisten mit Abzweigungen, Super-Pipe, Schlucht und Dorf bis in eine nächtliche Großstadt, mit Tricks, Rails, Boost, Wingsuit, Lawine und Power-ups. Menü mit Trainer-Reglern, Fahrern, Wetter und Grafikstufen; Tastatur, PS4-Controller und Touch. Arcade-Snowboard im Geist alter Konsolenspiele.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;1,800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b1d33;--panel:#0d2442;--btn:#1c3d63;--ink:#f2f8ff;--dim:#b5cbe3;--acc:#ff7a14;--gold:#ffd24a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:500 18px/1.35 "Barlow Condensed","Arial Narrow",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font:700 18px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--ink);background:var(--btn);border:0;border-radius:4px;min-height:44px;padding:8px 16px;cursor:pointer}
+button[aria-pressed=true],button.go{background:var(--acc);color:#1a0b00}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#stage{position:fixed;inset:0;touch-action:none}
+#stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+#load{position:fixed;inset:0;background:linear-gradient(#0b1d33,#2b5f97 60%,#dcebfa);display:grid;place-content:center;gap:14px;text-align:center;z-index:9}
+#load h1,#hudname{font:italic 800 clamp(34px,8vw,64px)/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0}
+#load div{width:min(70vw,380px);height:12px;background:#0004;border:2px solid #fff;transform:skewX(-20deg);margin:auto}
+#lb{display:block;height:100%;background:var(--acc);transform:scaleX(0);transform-origin:left}
+</style>
+</head>
+<body>
+<div id="load"><h1>Snowboard</h1><div><i id="lb"></i></div><span id="lt">3D-Bibliothek laden</span></div>
+<style>
+#hud{position:absolute;inset:0;pointer-events:none;font-style:italic;font-weight:800;line-height:1;text-shadow:0 2px 5px #04101fd0}
+.inmenu #hud{display:none}
+#tl{position:absolute;left:18px;top:14px}#score{font-size:clamp(30px,5vw,50px);font-variant-numeric:tabular-nums}#tl small{display:block;font-size:19px;margin-top:4px}#x2{color:var(--gold)}
+#br{position:absolute;right:18px;bottom:16px;text-align:right}#kmh{font-size:clamp(46px,9vw,88px);font-variant-numeric:tabular-nums}#br small{font-size:20px}
+.bar{width:min(40vw,250px);height:14px;margin:7px 0 0 auto;border:2px solid #fff;background:#04101f99;transform:skewX(-20deg);position:relative}.bar i{display:block;height:100%;transform-origin:left;background:var(--acc)}
+#b-uber{background:#ff2d8a}#b-glide{background:#35c4ff}.bar.s{height:9px;width:min(30vw,190px)}
+.hot #kmh{color:var(--gold)}.uber #score{color:#ff8fc4}
+#trick{position:absolute;left:0;right:0;bottom:15%;text-align:center;padding:0 16px}#combo{font-size:clamp(20px,3.2vw,32px)}#cpts{font-size:clamp(28px,5vw,50px);color:var(--gold)}.bank #cpts{color:#7dffb0;transform:scale(1.12)}
+#msg{position:absolute;left:0;right:0;top:20%;text-align:center;font-size:clamp(28px,6vw,60px);opacity:0;transition:opacity .25s;padding:0 16px}.bad{color:#ff6a5a}.good{color:#7dffb0}.hot2{color:var(--acc)}#msg.uber{color:#ff7ab8}#msg.hot{color:var(--gold)}
+#map{position:absolute;right:24px;top:70px;width:6px;height:34%;background:#ffffff66;border-radius:3px}#dot,#avdot{position:absolute;left:-6px;width:18px;height:18px;border-radius:50%;background:var(--acc);border:3px solid #fff;margin-bottom:-9px}#avdot{background:#e02a3a;display:none}
+#tr2 small{display:block;font-size:16px;color:#7dffb0}
+#tr2{position:absolute;right:18px;top:14px;text-align:right;font-size:22px}
+#warn{position:absolute;inset:0;box-shadow:inset 0 0 130px 30px #e02a3a;opacity:0}
+#bal{position:absolute;left:50%;top:62%;width:220px;margin-left:-110px;height:10px;border:2px solid #fff;background:linear-gradient(90deg,#e02a3a,#35c46a 35%,#35c46a 65%,#e02a3a);display:none}#balp{position:absolute;top:-8px;width:6px;height:22px;margin-left:-3px;background:#fff}
+#touch{display:none}
+@media(pointer:coarse){body:not(.inmenu) #touch{display:block}#br{bottom:auto;top:52px;right:52px}#kmh{font-size:44px}#trick{bottom:44%}.bar{width:130px}.bar.s{width:100px}}
+#stick{position:absolute;left:14px;bottom:18px;width:150px;height:150px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff80;touch-action:none;display:grid;place-items:center}#nub{width:58px;height:58px;border-radius:50%;background:#ffffffb0}
+#pad{position:absolute;right:12px;bottom:18px;display:grid;grid-template-columns:78px 78px;gap:10px}#pad button,#tp{height:66px;padding:4px;background:#0d2442cc;border:2px solid #ffffff80;touch-action:none}#tp{position:absolute;left:14px;top:110px;height:44px;padding:0 12px}
+@media(pointer:coarse) and (orientation:landscape){#br{top:12px;right:210px}}
+</style>
+<main id="stage">
+  <div id="hud"><div id="warn"></div>
+    <div id="tl"><div id="score">0</div><small id="time">0:00</small><small id="x2"></small></div>
+    <div id="tr2"><span id="sect"></span><small id="fps"></small></div><div id="map"><i id="dot"></i><i id="avdot"></i></div>
+    <div id="msg"></div><div id="bal"><i id="balp"></i></div>
+    <div id="trick"><div id="combo"></div><div id="cpts"></div></div>
+    <div id="br"><span id="kmh">0</span> <small>km/h</small><div class="bar"><i id="b-boost"></i></div><small>Über</small><div class="bar s"><i id="b-uber"></i></div><small>Gleiten</small><div class="bar s"><i id="b-glide"></i></div></div>
+  </div>
+  <div id="touch"><div id="stick"><i id="nub"></i></div><button id="tp" data-touch="pause">Pause</button><div id="pad"><button id="tw" data-touch="wing">Wingsuit</button><button id="tg" data-touch="grab">Grab</button><button id="tb" data-touch="boost">Boost</button><button id="tj" data-touch="jump">Sprung</button></div></div>
+</main>
+<style>
+#menu,#result{display:none}
+.inmenu #menu{position:fixed;inset:0;display:grid;grid-template-columns:190px minmax(0,620px);z-index:3;background:linear-gradient(90deg,#06111ff0,#06111fdc 60%,#06111f00 96%)}
+#side{background:#06111fd0;padding:18px 12px;display:flex;flex-direction:column;gap:6px}#side h1{font:italic 800 30px/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 12px 6px}
+#tabs{display:flex;flex-direction:column;gap:6px}#tabs button{text-align:left;background:none}#tabs button[aria-current=true]{background:var(--btn);color:var(--gold)}
+#page{overflow:auto;padding:20px 24px 40px;scrollbar-color:#4a78aa #0000}
+h2{font:italic 800 36px/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 12px}h3{font-size:22px;margin:18px 0 6px}p{margin:8px 0;color:var(--dim)}p b{color:var(--gold)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.areas section{background:#0d2442e0;padding:2px 14px 14px;margin:10px 0;border-radius:4px}.shut{opacity:.75}.tr{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;width:100%;text-align:left;margin-top:6px}.tr span{font-weight:500;color:var(--dim)}.tr em{color:#7dffb0;font-style:normal}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.card{padding:0 0 10px;overflow:hidden;display:flex;flex-direction:column;align-items:center}.card img{display:block;width:100%;aspect-ratio:1;object-fit:cover;margin-bottom:8px;background:#9cc3ea}
+.stat{display:grid;grid-template-columns:120px minmax(0,1fr) 48px;gap:12px;align-items:center;margin:8px 0}.stat i{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}.stat u{height:20px;background:#1c3d63;transform:skewX(-20deg)}.stat u.on{background:var(--acc)}
+.sets label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;background:#0d2442e0;padding:10px 14px;margin:6px 0;border-radius:4px}.sets .opt{background:#0d2442e0;padding:10px 14px 4px;margin:6px 0;border-radius:4px}.sets output{color:var(--gold);font-weight:700}.sets input[type=range]{grid-column:1/-1;width:100%;height:28px;accent-color:var(--acc)}.sets .chk{grid-template-columns:28px minmax(0,1fr);align-items:center;min-height:48px}.chk input{width:22px;height:22px;accent-color:var(--acc)}
+table{width:100%;border-collapse:collapse;background:#0d2442e0}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #1c3d63}th{color:var(--gold)}
+.inmenu #result:not([hidden]){display:block;position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,520px);background:#0d2442f5;padding:24px;border-radius:6px}.big{font:italic 800 64px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--gold);margin:0}.news{color:#7dffb0}
+@media(max-width:640px){.inmenu #menu{grid-template-columns:104px minmax(0,1fr)}#side{padding:12px 6px}#side h1{font-size:20px}#tabs button{padding:8px;font-size:16px}#page{padding:14px 14px 40px}h2{font-size:28px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{grid-template-columns:84px minmax(0,1fr) 46px;gap:8px}table{font-size:15px}th,td{padding:6px}}
+@media(prefers-reduced-motion:reduce){#msg{transition:none}}
+</style>
+<div id="menu"><nav id="side"><h1>Snowboard</h1><div id="tabs"></div></nav><div id="page"></div></div>
+<div id="result" hidden></div>
+<script src="lib/three.min.js"></script>
+<!--JS-->
+<script src="js/01-config.js"></script>
+<script src="js/02-util.js"></script>
+<script src="js/03-course.js"></script>
+<script src="js/04-world.js"></script>
+<script src="js/04b-city.js"></script>
+<script src="js/05-weather.js"></script>
+<script src="js/05b-post.js"></script>
+<script src="js/06-riders.js"></script>
+<script src="js/07-player.js"></script>
+<script src="js/08-tricks.js"></script>
+<script src="js/09-input-audio.js"></script>
+<script src="js/10-ui.js"></script>
+<script src="js/11-main.js"></script>
+<!--/JS-->
+</body>
+</html>
